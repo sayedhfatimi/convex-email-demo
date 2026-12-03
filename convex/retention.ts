@@ -6,6 +6,8 @@ import { mail } from "./email";
 
 export const MAX_ROUNDS = 50;
 export const PRUNE_BATCH = 200;
+/** Each address also costs a component call, so its batch is smaller. */
+export const ADDRESS_BATCH = 50;
 
 /** Call `step` until it reports no more work, at most `maxRounds` times. */
 export async function drain(
@@ -47,13 +49,13 @@ export const pruneStep = internalMutation({
     const addresses = await ctx.db
       .query("demoAddresses")
       .withIndex("by_createdAt", (q) => q.lt("createdAt", cutoff))
-      .take(PRUNE_BATCH + 1);
+      .take(ADDRESS_BATCH + 1);
 
     for (const row of sends.slice(0, PRUNE_BATCH)) await ctx.db.delete(row._id);
     for (const row of inbound.slice(0, PRUNE_BATCH)) {
       await ctx.db.delete(row._id);
     }
-    for (const row of addresses.slice(0, PRUNE_BATCH)) {
+    for (const row of addresses.slice(0, ADDRESS_BATCH)) {
       // Lifts the suppression a bounce or complaint left on the test address.
       await mail.suppressions.remove(ctx, { address: row.address });
       await ctx.db.delete(row._id);
@@ -63,13 +65,13 @@ export const pruneStep = internalMutation({
       more:
         sends.length > PRUNE_BATCH ||
         inbound.length > PRUNE_BATCH ||
-        addresses.length > PRUNE_BATCH,
+        addresses.length > ADDRESS_BATCH,
     };
   },
 });
 
 // #region retention
-/** The daily run: the component's purge, then the demo's own rows. */
+/** The hourly run: the component's purge, then the demo's own rows. */
 export const run = internalAction({
   args: {},
   returns: v.null(),
@@ -83,7 +85,7 @@ export const run = internalAction({
       MAX_ROUNDS,
     );
     for (const { rounds, more } of [purged, pruned]) {
-      // The next daily run picks up what is left.
+      // The next hourly run picks up what is left.
       if (more) console.warn("retention: more left after", rounds, "rounds");
     }
     return null;

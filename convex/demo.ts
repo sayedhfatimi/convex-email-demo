@@ -39,8 +39,10 @@ export const send = mutation({
       .query("demoAddresses")
       .withIndex("by_address", (q) => q.eq("address", address))
       .first();
-    if (!known)
-      await ctx.db.insert("demoAddresses", { address, createdAt: now });
+    // Replaced on every send, so retention lifts a suppression 24 hours after
+    // the latest send to this address.
+    if (known) await ctx.db.delete(known._id);
+    await ctx.db.insert("demoAddresses", { address, createdAt: now });
 
     const messageId = await mail.send(ctx, {
       from: SENDER,

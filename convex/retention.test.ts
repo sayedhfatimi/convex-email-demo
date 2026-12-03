@@ -87,8 +87,30 @@ describe("drain", () => {
   });
 });
 
-describe("the daily run", () => {
-  test("the daily run deletes day-old demo data and lifts the visitor's suppression", async () => {
+describe("address retention", () => {
+  test("an address lives 24 hours from its latest send", async () => {
+    const { rows, send, drain: settle, t } = setup();
+    const address = addressFor("bounced", VISITOR_A);
+    await send("bounced", VISITOR_A);
+    await settle();
+    vi.advanceTimersByTime(23 * HOUR);
+    await send("bounced", VISITOR_A);
+    await settle();
+
+    vi.advanceTimersByTime(2 * HOUR); // 25 h after the first send
+    await t.action(internal.retention.run, {});
+    expect((await rows<Row>("demoAddresses")).map((r) => r.address)).toEqual([
+      address,
+    ]);
+
+    vi.advanceTimersByTime(23 * HOUR); // 48 h after the first send
+    await t.action(internal.retention.run, {});
+    expect(await rows<Row>("demoAddresses")).toEqual([]);
+  });
+});
+
+describe("the hourly run", () => {
+  test("the run deletes day-old demo data and lifts the visitor's suppression", async () => {
     const { t, rows, componentRows, bounced, delivered, fresh } =
       await twoDays();
 
