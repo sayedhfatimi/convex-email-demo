@@ -36,7 +36,16 @@ export function App() {
   return (
     <>
       <header className="site">
-        <h1>convex-email</h1>
+        <h1>
+          <picture>
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcSet="/brand/convex-email.on-dark.svg"
+            />
+            <img src="/brand/convex-email.svg" alt="convex-email" />
+          </picture>
+        </h1>
+        <p className="tagline">Email for Convex, both ways.</p>
         <p className="lede">
           A Convex component that receives and sends email on Resend or Amazon
           SES: inbound mail lands in your database parsed, verified and
@@ -66,6 +75,19 @@ export function App() {
           No cookies, no analytics. This browser keeps a random id so your test
           sends are yours. Demo data is deleted after 24 hours.
         </p>
+        <a
+          className="endorsement"
+          href="https://valeon.blog/about/"
+          aria-label="A Valeon project"
+        >
+          <picture>
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcSet="/brand/valeon-endorsement.on-dark.svg"
+            />
+            <img src="/brand/valeon-endorsement.svg" alt="" />
+          </picture>
+        </a>
       </footer>
     </>
   );
