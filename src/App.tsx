@@ -3,6 +3,7 @@ import { CodePanel } from "./CodePanel";
 import { ReceivePanel } from "./ReceivePanel";
 import { type Region, regionsNamed } from "./regions";
 import { SendPanel } from "./SendPanel";
+import { ThemeToggle } from "./ThemeToggle";
 import { browserStorage, visitorId } from "./visitor";
 
 const NPM = "https://www.npmjs.com/package/@sayedhfatimi/convex-email";
@@ -36,14 +37,18 @@ export function App() {
   return (
     <>
       <header className="site">
+        <ThemeToggle />
         <h1>
-          <picture>
-            <source
-              media="(prefers-color-scheme: dark)"
-              srcSet="/brand/convex-email.on-dark.svg"
-            />
-            <img src="/brand/convex-email.svg" alt="convex-email" />
-          </picture>
+          <img
+            className="on-light"
+            src="/brand/convex-email.svg"
+            alt="convex-email"
+          />
+          <img
+            className="on-dark"
+            src="/brand/convex-email.on-dark.svg"
+            alt="convex-email"
+          />
         </h1>
         <p className="tagline">Email for Convex, both ways.</p>
         <p className="lede">
@@ -73,20 +78,24 @@ export function App() {
       <footer className="site">
         <p>
           No cookies, no analytics. This browser keeps a random id so your test
-          sends are yours. Demo data is deleted after 24 hours.
+          sends are yours, and your theme if you pick one. Demo data is deleted
+          after 24 hours.
         </p>
         <a
           className="endorsement"
           href="https://valeon.blog/about/"
           aria-label="A Valeon project"
         >
-          <picture>
-            <source
-              media="(prefers-color-scheme: dark)"
-              srcSet="/brand/valeon-endorsement.on-dark.svg"
-            />
-            <img src="/brand/valeon-endorsement.svg" alt="" />
-          </picture>
+          <img
+            className="on-light"
+            src="/brand/valeon-endorsement.svg"
+            alt=""
+          />
+          <img
+            className="on-dark"
+            src="/brand/valeon-endorsement.on-dark.svg"
+            alt=""
+          />
         </a>
       </footer>
     </>

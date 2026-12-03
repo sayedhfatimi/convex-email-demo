@@ -1,8 +1,9 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   /* Valeon's palette, from @valeon-org/ui src/styles/globals.css (:root, and
-   * .dark below by prefers-color-scheme, since this page has no toggle).
-   * --accent is Valeon's --primary: forest on light, gold on dark. */
+   * .dark below as [data-theme="dark"], set by public/theme-init.js and the
+   * theme toggle). --accent is Valeon's --primary: forest on light, gold on
+   * dark. */
   --bg: hsl(145 30% 96%);
   --fg: hsl(145 54% 9%);
   --muted: hsl(145 15% 40%);
@@ -22,19 +23,18 @@
   color: var(--fg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: hsl(145 12% 10%);
-    --fg: hsl(47 18% 87%);
-    --muted: hsl(145 8% 64%);
-    --line: hsl(145 8% 20%);
-    --card: hsl(145 10% 13%);
-    --code-bg: hsl(145 10% 14%);
-    --accent: hsl(45 62% 60%);
-    --pass: #6fd08c;
-    --fail: #ff8a80;
-    --warn: #e7c26b;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: hsl(145 12% 10%);
+  --fg: hsl(47 18% 87%);
+  --muted: hsl(145 8% 64%);
+  --line: hsl(145 8% 20%);
+  --card: hsl(145 10% 13%);
+  --code-bg: hsl(145 10% 14%);
+  --accent: hsl(45 62% 60%);
+  --pass: #6fd08c;
+  --fail: #ff8a80;
+  --warn: #e7c26b;
 }
 
 * {
@@ -67,9 +67,19 @@ h1 {
   font-size: 2rem;
 }
 
+/* Light and dark renders of a logo: the page's theme shows one. */
+.on-dark,
+:root[data-theme="dark"] .on-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .on-dark {
+  display: inline;
+}
+
 /* The lockup is the page's h1; its alt text is the heading. */
 header.site h1 img {
-  display: block;
+  vertical-align: top;
   height: 72px;
   width: auto;
 }
@@ -79,11 +89,15 @@ header.site .tagline {
   font-weight: 600;
 }
 
+footer.site .endorsement {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
+
 footer.site .endorsement img {
-  display: block;
+  vertical-align: top;
   height: 38.4px;
   width: auto;
-  margin-top: 0.75rem;
 }
 
 h2 {
@@ -338,4 +352,63 @@ footer.site {
   padding-top: 1.5rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
+}
+
+/* System, Light or Dark, top right of the header. */
+header.site {
+  position: relative;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-toggle legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.theme-toggle button {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.85rem;
+}
+
+.theme-toggle button + button {
+  border-left: 0;
+}
+
+.theme-toggle button:first-of-type {
+  border-radius: 6px 0 0 6px;
+}
+
+.theme-toggle button:last-of-type {
+  border-radius: 0 6px 6px 0;
+}
+
+.theme-toggle button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+@media (max-width: 599px) {
+  .theme-toggle {
+    position: static;
+    margin-bottom: 1rem;
+  }
 }
