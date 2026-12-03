@@ -32,6 +32,18 @@ describe("visitorId", () => {
     expect(storage.items.get(KEY)).toBe(id);
   });
 
+  test("a storage that refuses to write still gives a valid id", () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("quota exceeded");
+      },
+    };
+    const id = visitorId(storage);
+    expect(id).toHaveLength(16);
+    expect(id).toMatch(VISITOR_RE);
+  });
+
   test("a new id is 16 chars of a-z0-9", () => {
     const storage = memoryStorage();
     expect(visitorId(storage, counting)).toBe("abcdefghijklmnop");
