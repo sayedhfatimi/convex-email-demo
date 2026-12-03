@@ -16,6 +16,7 @@ export const mail = new Email(components.email, {
   providers: ["resend"],
   sendVia: "resend",
   credentials: internal.email.credentials,
+  onInbound: internal.inbound.onInbound,
   testMode: false,
   resend: { ownDomains: [DEMO_DOMAIN] },
 });
