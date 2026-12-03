@@ -1,12 +1,15 @@
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1a1a1a;
-  --muted: #5c5c5c;
-  --line: #d9d9d9;
-  --card: #f6f6f4;
-  --code-bg: #f3f3f0;
-  --accent: #2f5bd3;
+  /* Valeon's palette, from @valeon-org/ui src/styles/globals.css (:root, and
+   * .dark below by prefers-color-scheme, since this page has no toggle).
+   * --accent is Valeon's --primary: forest on light, gold on dark. */
+  --bg: hsl(145 30% 96%);
+  --fg: hsl(145 54% 9%);
+  --muted: hsl(145 15% 40%);
+  --line: hsl(145 20% 85%);
+  --card: hsl(0 0% 100%);
+  --code-bg: hsl(145 20% 92%);
+  --accent: hsl(145 54% 9%);
   --pass: #1d7a3a;
   --fail: #b42318;
   --warn: #8a5a00;
@@ -21,13 +24,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141414;
-    --fg: #ececec;
-    --muted: #a3a3a3;
-    --line: #333333;
-    --card: #1d1d1d;
-    --code-bg: #1b1b1b;
-    --accent: #8fb0ff;
+    --bg: hsl(145 12% 10%);
+    --fg: hsl(47 18% 87%);
+    --muted: hsl(145 8% 64%);
+    --line: hsl(145 8% 20%);
+    --card: hsl(145 10% 13%);
+    --code-bg: hsl(145 10% 14%);
+    --accent: hsl(45 62% 60%);
     --pass: #6fd08c;
     --fail: #ff8a80;
     --warn: #e7c26b;
@@ -62,6 +65,25 @@ pre {
 h1 {
   margin: 0 0 0.5rem;
   font-size: 2rem;
+}
+
+/* The lockup is the page's h1; its alt text is the heading. */
+header.site h1 img {
+  display: block;
+  height: 72px;
+  width: auto;
+}
+
+header.site .tagline {
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+
+footer.site .endorsement img {
+  display: block;
+  height: 38.4px;
+  width: auto;
+  margin-top: 0.75rem;
 }
 
 h2 {
