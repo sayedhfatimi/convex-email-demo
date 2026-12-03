@@ -10,6 +10,16 @@ function domainOf(address: string): string {
   return address.slice(address.lastIndexOf("@") + 1).toLowerCase();
 }
 
+/** The `type` of a Resend webhook body, or undefined. Never throws. */
+export function eventType(body: string): string | undefined {
+  try {
+    const type = (JSON.parse(body) as { type?: unknown } | null)?.type;
+    return typeof type === "string" ? type : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Whether a Resend webhook body names `domain` in any address field. The match
  * is exact: `x@domain.evil.com`, `x@evil-domain` and `x@sub.domain` all fail.

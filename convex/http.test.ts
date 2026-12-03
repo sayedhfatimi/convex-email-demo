@@ -91,4 +91,46 @@ describe("POST /email/webhook/resend", () => {
     expect(res.status).toBe(200);
     expect(await componentRows("inbound")).toHaveLength(1);
   });
+
+  const inboxMail = (n: number) =>
+    resendEvent("email.received", `in_${n}`, {
+      from: "Reader <reader@example.org>",
+      to: [INBOX],
+      email_id: `in_${n}`,
+    });
+
+  test("with the inbound switch off, mail is acknowledged and not fetched", async () => {
+    vi.stubEnv("DEMO_INBOUND_OFF", "true");
+    const { postResend, componentRows } = setup();
+    const res = await postResend(inboxMail(1));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("ignored");
+    expect(await componentRows("inbound")).toEqual([]);
+  });
+
+  test("a burst of mail is bounded: five are taken, the sixth is ignored", async () => {
+    const { postResend, componentRows } = setup();
+    for (let n = 1; n <= 5; n++) {
+      const res = await postResend(inboxMail(n));
+      expect(await res.text()).not.toBe("ignored");
+    }
+    expect(await componentRows("inbound")).toHaveLength(5);
+    const sixth = await postResend(inboxMail(6));
+    expect(sixth.status).toBe(200);
+    expect(await sixth.text()).toBe("ignored");
+    expect(await componentRows("inbound")).toHaveLength(5);
+  });
+
+  test("delivery events never use the inbound fetch budget", async () => {
+    const { postResend, componentRows } = setup();
+    for (let n = 1; n <= 5; n++) await postResend(inboxMail(n));
+    const res = await postResend(
+      resendEvent("email.delivered", "re_1", {
+        to: ["delivered+abcd1234@resend.dev"],
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.text()).not.toBe("ignored");
+    expect(await componentRows("events")).toHaveLength(1);
+  });
 });
