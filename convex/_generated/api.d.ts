@@ -11,7 +11,9 @@
 import type * as constants from "../constants.js";
 import type * as demo from "../demo.js";
 import type * as email from "../email.js";
+import type * as http from "../http.js";
 import type * as limits from "../limits.js";
+import type * as webhookFilter from "../webhookFilter.js";
 
 import type {
   ApiFromModules,
@@ -23,7 +25,9 @@ declare const fullApi: ApiFromModules<{
   constants: typeof constants;
   demo: typeof demo;
   email: typeof email;
+  http: typeof http;
   limits: typeof limits;
+  webhookFilter: typeof webhookFilter;
 }>;
 
 /**

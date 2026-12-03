@@ -4,7 +4,7 @@ import email from "@sayedhfatimi/convex-email/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
 import { api } from "./_generated/api";
-import type { Outcome } from "./constants";
+import { type Outcome, SENDER } from "./constants";
 import schema from "./schema";
 
 // Vite 8 matches no files for the extglob `!(*.*.*)*.*s` from the Convex docs, so
@@ -24,6 +24,51 @@ export const BURST_GAP_MS = 2001;
 
 /** A well-formed Svix secret, generated here rather than a real one. */
 export const WEBHOOK_SECRET = `whsec_${btoa("convex-email-demo-test-secret-32")}`;
+
+/** A Resend webhook payload; `bounced` gets a permanent bounce unless given. */
+export function resendEvent(
+  type: string,
+  emailId: string,
+  data: Record<string, unknown> = {},
+): object {
+  const now = new Date().toISOString();
+  return {
+    type,
+    created_at: now,
+    data: {
+      email_id: emailId,
+      created_at: now,
+      from: SENDER,
+      to: [],
+      subject: "x",
+      ...(type === "email.bounced" ? { bounce: { type: "Permanent" } } : {}),
+      ...data,
+    },
+  };
+}
+
+const toBytes = (b64: string) =>
+  Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+/** Svix signature over `${id}.${timestamp}.${body}`; `bad` flips the last byte. */
+async function sign(id: string, timestamp: string, body: string, bad: boolean) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    toBytes(WEBHOOK_SECRET.slice("whsec_".length)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = new Uint8Array(
+    await crypto.subtle.sign(
+      "HMAC",
+      key,
+      new TextEncoder().encode(`${id}.${timestamp}.${body}`),
+    ),
+  );
+  if (bad) mac[mac.length - 1] = (mac[mac.length - 1] ?? 0) ^ 0xff;
+  return `v1,${btoa(String.fromCharCode(...mac))}`;
+}
 
 type InComponent = {
   runInComponent: <T>(
@@ -65,9 +110,35 @@ export function setup() {
   email.register(t);
   rateLimiter.register(t);
 
+  let deliveries = 0;
+
   return {
     t,
     resendRequests,
+    /** POST a signed Svix-style webhook to the demo's route. */
+    postResend: async (
+      payload: object,
+      opts: { badSignature?: boolean } = {},
+    ): Promise<Response> => {
+      const body = JSON.stringify(payload);
+      const id = `msg_${++deliveries}`;
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      return await t.fetch("/email/webhook/resend", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "svix-id": id,
+          "svix-timestamp": timestamp,
+          "svix-signature": await sign(
+            id,
+            timestamp,
+            body,
+            !!opts.badSignature,
+          ),
+        },
+        body,
+      });
+    },
     rows: <T>(table: string) =>
       t.run(
         async (ctx) => (await ctx.db.query(table as never).collect()) as T[],
