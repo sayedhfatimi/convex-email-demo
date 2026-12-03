@@ -9,11 +9,13 @@
  */
 
 import type * as constants from "../constants.js";
+import type * as crons from "../crons.js";
 import type * as demo from "../demo.js";
 import type * as email from "../email.js";
 import type * as http from "../http.js";
 import type * as inbound from "../inbound.js";
 import type * as limits from "../limits.js";
+import type * as retention from "../retention.js";
 import type * as webhookFilter from "../webhookFilter.js";
 
 import type {
@@ -24,11 +26,13 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   constants: typeof constants;
+  crons: typeof crons;
   demo: typeof demo;
   email: typeof email;
   http: typeof http;
   inbound: typeof inbound;
   limits: typeof limits;
+  retention: typeof retention;
   webhookFilter: typeof webhookFilter;
 }>;
 
