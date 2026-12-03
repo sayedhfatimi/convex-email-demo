@@ -39,13 +39,22 @@ export async function ticketKey(threadId: string): Promise<string> {
 export const inboundOff = (): boolean =>
   process.env.DEMO_INBOUND_OFF === "true";
 
+/** Whether to let the component fetch one more received message from Resend. */
+export const admit = internalMutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) =>
+    !inboundOff() && (await rateLimiter.limit(ctx, "inboundFetch")).ok,
+});
+
 // #region inbound
-/** Keeps a few fields of each arrival; the subject, body, sender and thread id are never stored. */
+/** Keeps a few fields of each arrival; the demo's table never stores the subject, body, sender or thread id. */
 export const onInbound = internalMutation({
   args: vInboundForApp,
   returns: v.object({ handled: v.boolean() }),
   handler: async (ctx, mail) => {
-    // Always acknowledge: a thrown refusal would only make the component retry.
+    // Always acknowledge: a throw or `handled: false` leaves the component's copy
+    // unhandled, and cleanup never purges unhandled mail.
     if (inboundOff()) return { handled: true };
     if (!(await rateLimiter.limit(ctx, "inboundDaily")).ok) {
       return { handled: true };

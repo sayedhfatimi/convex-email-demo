@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { involvesDomain } from "./webhookFilter";
+import { eventType, involvesDomain } from "./webhookFilter";
 
 const DOMAIN = "demo.convex-email.dev";
 const body = (data: Record<string, unknown>) => JSON.stringify({ data });
@@ -58,4 +58,19 @@ describe("involvesDomain", () => {
   ])("malformed bodies are dropped: %j", (raw) => {
     expect(involvesDomain(raw, DOMAIN)).toBe(false);
   });
+});
+
+describe("eventType", () => {
+  test("reads the type of a valid event", () => {
+    expect(eventType('{"type":"email.received","data":{}}')).toBe(
+      "email.received",
+    );
+  });
+
+  test.each(["", "not json", "null", "{}", '{"type":42}', "[]"])(
+    "gives undefined for %j",
+    (raw) => {
+      expect(eventType(raw)).toBeUndefined();
+    },
+  );
 });
