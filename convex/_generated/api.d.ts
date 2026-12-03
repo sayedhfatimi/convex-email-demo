@@ -8,13 +8,23 @@
  * @module
  */
 
+import type * as constants from "../constants.js";
+import type * as demo from "../demo.js";
+import type * as email from "../email.js";
+import type * as limits from "../limits.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  constants: typeof constants;
+  demo: typeof demo;
+  email: typeof email;
+  limits: typeof limits;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
