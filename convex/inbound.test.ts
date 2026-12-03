@@ -179,7 +179,9 @@ describe("onInbound", () => {
 
   test("list returns the newest 20 with no other fields", async () => {
     const { t } = setup();
+    let latest = 0;
     for (let i = 0; i < 25; i++) {
+      latest = Date.now();
       await t.mutation(internal.inbound.onInbound, arrival());
       vi.advanceTimersByTime(1000);
     }
@@ -189,6 +191,7 @@ describe("onInbound", () => {
     expect(tickets.flatMap((k) => k.messages)).toHaveLength(20);
     const lastAts = tickets.map((k) => k.lastAt);
     expect(lastAts).toEqual([...lastAts].sort((a, b) => b - a));
+    expect(tickets[0]?.lastAt).toBe(latest);
     const allowed = new Set([
       "id",
       "arrivedAt",
