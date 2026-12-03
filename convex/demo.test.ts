@@ -10,7 +10,7 @@ import {
   SENDER,
   VISITOR_LIMIT,
 } from "./constants";
-import { BURST_GAP_MS, setup, WEBHOOK_SECRET } from "./test.setup";
+import { BURST_GAP_MS, resendEvent, setup, WEBHOOK_SECRET } from "./test.setup";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -205,5 +205,108 @@ describe("send", () => {
     await expect(
       t.mutation(api.demo.send, { outcome: "delivered", visitor: "bbbbbbbb" }),
     ).resolves.toEqual(expect.any(String));
+  });
+});
+
+describe("status", () => {
+  test("status returns only the safe fields", async () => {
+    const { t, send, drain } = setup();
+    const id = await send("delivered", "abcd1234");
+    await drain();
+    await expect(t.query(api.demo.status, { messageId: id })).resolves.toEqual({
+      to: "delivered+abcd1234@resend.dev",
+      outcome: "delivered",
+      status: "sent",
+      events: [],
+      suppression: null,
+    });
+  });
+
+  test("a delivered event moves the status and adds the event", async () => {
+    const { t, send, drain, postResend } = setup();
+    const id = await send("delivered", "abcd1234");
+    await drain();
+    const at = Date.now();
+    const res = await postResend(
+      resendEvent("email.delivered", "re_1", {
+        to: ["delivered+abcd1234@resend.dev"],
+      }),
+    );
+    expect(res.status).toBe(200);
+    await expect(
+      t.query(api.demo.status, { messageId: id }),
+    ).resolves.toMatchObject({
+      status: "delivered",
+      events: [{ type: "delivered", at }],
+      suppression: null,
+    });
+  });
+
+  test("a hard bounce shows the suppression and the next send is refused", async () => {
+    const { t, send, drain, postResend, resendRequests } = setup();
+    const id = await send("bounced", "abcd1234");
+    await drain();
+    const at = Date.now();
+    await postResend(
+      resendEvent("email.bounced", "re_1", {
+        to: ["bounced+abcd1234@resend.dev"],
+        bounce: { type: "Permanent" },
+      }),
+    );
+    await expect(
+      t.query(api.demo.status, { messageId: id }),
+    ).resolves.toMatchObject({
+      status: "bounced",
+      suppression: { reason: "bounce", at },
+    });
+
+    const second = await send("bounced", "abcd1234");
+    await drain();
+    await expect(
+      t.query(api.demo.status, { messageId: second }),
+    ).resolves.toMatchObject({ status: "suppressed" });
+    expect(resendRequests).toHaveLength(1);
+  });
+
+  test("a complaint shows the suppression", async () => {
+    const { t, send, drain, postResend } = setup();
+    const id = await send("complained", "abcd1234");
+    await drain();
+    await postResend(
+      resendEvent("email.complained", "re_1", {
+        to: ["complained+abcd1234@resend.dev"],
+      }),
+    );
+    const view = await t.query(api.demo.status, { messageId: id });
+    expect(view?.suppression?.reason).toBe("complaint");
+  });
+
+  test("a soft bounce shows no suppression", async () => {
+    const { t, send, drain, postResend } = setup();
+    const id = await send("bounced", "abcd1234");
+    await drain();
+    await postResend(
+      resendEvent("email.bounced", "re_1", {
+        to: ["bounced+abcd1234@resend.dev"],
+        bounce: { type: "Transient" },
+      }),
+    );
+    await expect(
+      t.query(api.demo.status, { messageId: id }),
+    ).resolves.toMatchObject({ status: "bounced", suppression: null });
+  });
+
+  test("an id the demo did not create returns null", async () => {
+    const { t, send, drain } = setup();
+    await send("delivered", "abcd1234");
+    await drain();
+    const addressId = await t.run(async (ctx) => {
+      const row = await ctx.db.query("demoAddresses").first();
+      return row?._id as string;
+    });
+    expect(addressId).toEqual(expect.any(String));
+    for (const messageId of ["not-an-id", addressId]) {
+      await expect(t.query(api.demo.status, { messageId })).resolves.toBeNull();
+    }
   });
 });
