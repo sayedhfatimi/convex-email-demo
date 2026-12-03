@@ -17,7 +17,11 @@ export function visitorId(
   const stored = storage.getItem(KEY);
   if (stored !== null && VISITOR_RE.test(stored)) return stored;
   const id = Array.from(random(16), (byte) => ALPHABET[byte % 36]).join("");
-  storage.setItem(KEY, id);
+  try {
+    storage.setItem(KEY, id);
+  } catch {
+    // Blocked or full storage: the id still serves this page view.
+  }
   return id;
 }
 

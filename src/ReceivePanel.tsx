@@ -6,7 +6,11 @@ import { INBOX } from "../convex/constants";
 type Ticket = FunctionReturnType<typeof api.inbound.list>["tickets"][number];
 type Message = Ticket["messages"][number];
 
-const time = (at: number) => new Date(at).toLocaleTimeString();
+const time = (at: number) =>
+  new Date(at).toLocaleString(undefined, {
+    dateStyle: "short",
+    timeStyle: "medium",
+  });
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -72,7 +76,7 @@ function Inbox() {
   const inbox = useQuery(api.inbound.list, {});
   if (inbox === undefined) return <p className="muted">Loading the inbox…</p>;
   if (inbox.paused) return <p>Inbound listing is paused.</p>;
-  if (inbox.tickets.length === 0) return <p>No mail yet today.</p>;
+  if (inbox.tickets.length === 0) return <p>No mail yet.</p>;
   const tickets = [...inbox.tickets].sort((a, b) => b.lastAt - a.lastAt);
   return (
     <ul className="tickets">
@@ -99,11 +103,13 @@ export function ReceivePanel() {
         DMARC passed.
       </p>
       <p>
-        Reply to the message you sent and your follow-up joins the same ticket.
+        Reply to the message you sent to the inbox and your follow-up joins the
+        same ticket.
       </p>
       <p className="muted">
-        Only what is below is kept: never the subject, body, sender address or
-        attachment names.
+        The demo keeps only what is below. The component&apos;s own copy of each
+        message (subject, body, attachments) is deleted by the purge within a
+        day, and this page never shows it.
       </p>
       <Inbox />
     </div>
