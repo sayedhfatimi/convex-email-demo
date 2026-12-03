@@ -3,9 +3,9 @@ import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
-crons.daily(
+crons.hourly(
   "purge demo data older than 24 hours",
-  { hourUTC: 3, minuteUTC: 0 },
+  { minuteUTC: 0 },
   internal.retention.run,
 );
 
