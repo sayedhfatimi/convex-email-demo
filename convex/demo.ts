@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import {
   addressFor,
   BAD_VISITOR,
@@ -57,6 +57,63 @@ export const send = mutation({
       createdAt: now,
     });
     return messageId;
+  },
+});
+// #endregion
+
+// #region status
+/** The component's own rule: a complaint, or a hard bounce, suppresses the address. */
+const vSuppression = v.union(
+  v.null(),
+  v.object({
+    reason: v.union(v.literal("bounce"), v.literal("complaint")),
+    at: v.number(),
+  }),
+);
+
+export const status = query({
+  args: { messageId: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      to: v.string(),
+      outcome: vOutcome,
+      status: v.string(),
+      events: v.array(v.object({ type: v.string(), at: v.number() })),
+      suppression: vSuppression,
+    }),
+  ),
+  handler: async (ctx, { messageId }) => {
+    // The component takes its own message id, so only ids the demo stored reach it.
+    const row = await ctx.db
+      .query("demoSends")
+      .withIndex("by_messageId", (q) => q.eq("messageId", messageId))
+      .first();
+    if (!row) return null;
+    const message = await mail.get(ctx, messageId);
+    if (!message) return null;
+
+    const events = [...message.events].sort((a, b) => a.at - b.at);
+    const cause = events.find(
+      (e) =>
+        e.type === "complained" ||
+        (e.type === "bounced" && e.bounceType === "hard"),
+    );
+    return {
+      to: row.address,
+      outcome: row.outcome,
+      status: message.status,
+      events: events.map(({ type, at }) => ({ type, at })),
+      suppression: cause
+        ? {
+            reason:
+              cause.type === "complained"
+                ? ("complaint" as const)
+                : ("bounce" as const),
+            at: cause.at,
+          }
+        : null,
+    };
   },
 });
 // #endregion
