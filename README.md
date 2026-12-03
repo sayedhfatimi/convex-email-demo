@@ -8,7 +8,7 @@ Try it at [convex-email.dev](https://convex-email.dev). The component is on [npm
 
 The page has a Receive panel and a Send panel, receiving first, each with excerpts of the demo's own source beside it.
 
-**Receive.** Email `hello@demo.convex-email.dev` and watch it arrive. The component fetches the message from Resend, parses it, reads its SPF, DKIM and DMARC verdicts and threads it. The demo files each arrival into a ticket by thread, one ticket per conversation, so a reply to the message you sent joins the same ticket. Only metadata is kept: the arrival time, the verdicts, the attachment count, whether the text came from HTML, and the sender's domain. The domain is shown only when DMARC passed, otherwise the row says "unverified sender". The subject, body, sender address, attachment names and thread id are never stored. A ticket is keyed by a hash of its thread id, and no query returns the id.
+**Receive.** Email `hello@demo.convex-email.dev` and watch it arrive. The component fetches the message from Resend, parses it, reads its SPF, DKIM and DMARC verdicts and threads it. The demo files each arrival into a ticket by thread, one ticket per conversation, so a follow-up to your own message to the inbox joins the same ticket. The demo's own table keeps only metadata: the arrival time, the verdicts, the attachment count, whether the text came from HTML, and the sender's domain. The domain is shown only when DMARC passed, otherwise the row says "unverified sender" (and it reads `unknown` when it is not a plain hostname). The demo's table never stores the subject, body, sender address, attachment names or thread id, and the page never shows them. The component keeps its own copy of each message until the retention purge deletes it, within a day. A ticket is keyed by a hash of its thread id, and no query returns the id.
 
 **Send.** Pick an outcome (delivered, bounced or complained), send one email and watch its status change as Resend's webhook events arrive. A bounce or a complaint suppresses the address, and "Send again" is then refused, which is the component's own suppression rule at work.
 
@@ -17,16 +17,17 @@ The page has a Receive panel and a Send panel, receiving first, each with excerp
 The demo sends real mail from a verified domain on a Resend account that other things also use, and it accepts mail from anyone, so it is built to do very little.
 
 - **Recipients are fixed.** Every recipient is `<outcome>+<visitor>@resend.dev`, built from one of Resend's three test addresses (`delivered`, `bounced`, `complained`) and the browser's anonymous demo id. No argument from the page reaches `to`, `from`, the subject or the body, so the demo cannot mail a real person.
-- **`testMode` is off.** The component's test mode would rewrite recipients to Resend's test addresses, which the demo already uses. It stays off so that bounces and complaints are real events that suppress the address.
+- **`testMode` is off.** The component's test mode is an allowlist of exact addresses, and a recipient outside it gets the status `test` and nothing is sent, so it cannot cover per-visitor `+` addresses. The real guard is the `send` mutation, which builds every recipient itself from three fixed Resend test addresses.
 - **The webhook route filters.** Resend sends every event on a shared account to the one webhook, other products' mail included. `convex/http.ts` drops any request whose addresses do not name `demo.convex-email.dev` exactly (case-insensitive, so `x@demo.convex-email.dev.evil.com` and `x@sub.demo.convex-email.dev` fail), then hands the rest to `mail.handleWebhook`, which verifies the signature. The component also ignores received mail for domains outside `ownDomains`.
-- **Inbound is metadata-only.** `onInbound` stores the fields listed above and nothing else. It never reads or keeps the message content.
+- **Inbound is metadata-only.** `onInbound` stores the fields listed above and nothing else, and the demo never reads the message content. The component's own copy (subject, body, attachments) is purged within a day.
+- **Inbound fetches are bounded.** Every received message makes the component fetch it from Resend, so the webhook route lets one through every 2 seconds, in bursts of 5; the rest are acknowledged and not fetched. `DEMO_INBOUND_OFF=true` stops the fetches too.
 - **Four rate limits** bound what a stranger can cost. Each daily window resets at 00:00 UTC.
   - `sendBurst`: one send every 2 seconds across the whole demo, with no burst.
   - `sendDaily`: 300 sends a day across the whole demo.
   - `visitorDaily`: 20 sends a day per browser.
   - `inboundDaily`: 200 received messages a day across the whole demo; arrivals past that are acknowledged and not recorded.
-- **Everything is deleted after 24 hours.** A daily cron (03:00 UTC) runs the component's `cleanup` with `purge: true` for its own tables, then prunes the demo's tables and lifts the suppression a bounce or complaint left on each test address, so the demo does not fill up or stay blocked.
-- **A kill switch.** Set `DEMO_INBOUND_OFF=true` on the Convex deployment and the demo records and lists no inbound mail. If that is not enough, remove the MX record of `demo.convex-email.dev` in DNS and the domain stops receiving at all.
+- **Everything is deleted after 24 hours.** An hourly cron runs the component's `cleanup` with `purge: true` for its own tables, then prunes the demo's tables and lifts the suppression a bounce or complaint left on each test address, so the demo does not fill up or stay blocked.
+- **A kill switch.** Set `DEMO_INBOUND_OFF=true` on the Convex deployment and the demo fetches, records and lists no inbound mail. If that is not enough, remove the MX record of `demo.convex-email.dev` in DNS and the domain stops receiving at all.
 
 The Resend key must be `full_access`, because the Receiving API cannot be read with a sending-only key. The key lives only in the Convex production environment and never reaches the browser, and the demo fetches only mail whose event passed both the domain filter and the signature check.
 
