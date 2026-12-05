@@ -2,7 +2,7 @@
 
 A live demo of [`@sayedhfatimi/convex-email`](https://www.npmjs.com/package/@sayedhfatimi/convex-email), a Convex component that sends, receives and tracks email through Resend or Amazon SES.
 
-Try it at [convex-email.dev](https://convex-email.dev). The component is on [npm](https://www.npmjs.com/package/@sayedhfatimi/convex-email) and [GitHub](https://github.com/sayedhfatimi/convex-email).
+Try it at [demo.convex-email.dev](https://demo.convex-email.dev). The component's docs are at [convex-email.dev](https://convex-email.dev), and it is on [npm](https://www.npmjs.com/package/@sayedhfatimi/convex-email) and [GitHub](https://github.com/sayedhfatimi/convex-email).
 
 ## What the demo shows
 
