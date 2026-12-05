@@ -48,8 +48,8 @@ export const send = mutation({
       from: SENDER,
       to: address,
       subject: `convex-email demo: ${outcome}`,
-      text: "This message was sent by the convex-email demo: https://convex-email.dev",
-      html: '<p>This message was sent by the convex-email demo: <a href="https://convex-email.dev">https://convex-email.dev</a></p>',
+      text: "This message was sent by the convex-email demo: https://demo.convex-email.dev",
+      html: '<p>This message was sent by the convex-email demo: <a href="https://demo.convex-email.dev">https://demo.convex-email.dev</a></p>',
     });
     await ctx.db.insert("demoSends", {
       visitor,
