@@ -111,6 +111,30 @@ describe("onInbound", () => {
     });
   });
 
+  test("onInbound fields added since convex-email 0.1.2 are accepted and not stored", async () => {
+    const { t, rows } = setup();
+    const result = await t.mutation(
+      internal.inbound.onInbound,
+      arrival({
+        deliveredTo: ["bcc-only@demo.convex-email.dev"],
+        tenantAdopted: true,
+        parent: {
+          messageId: "parent1",
+          threadId: "<thread-parent@mail.example.org>",
+          tags: { ticket: "secret-tag" },
+          senderWasRecipient: false,
+        },
+      }),
+    );
+    expect(result).toEqual({ handled: true });
+    const all = await rows<Row>("demoInbound");
+    expect(all).toHaveLength(1);
+    const json = JSON.stringify(all[0]);
+    for (const secret of ["bcc-only", "parent1", "secret-tag"]) {
+      expect(json).not.toContain(secret);
+    }
+  });
+
   test("the sender domain is shown only when DMARC passed", async () => {
     const { t, rows } = setup();
     for (const dmarc of ["fail", "none", "softfail", undefined] as const) {
