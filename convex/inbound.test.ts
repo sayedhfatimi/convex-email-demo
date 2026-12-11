@@ -113,13 +113,16 @@ describe("onInbound", () => {
 
   test("the onInbound fields convex-email 0.1.5 added are accepted and not stored", async () => {
     const { t, rows } = setup();
+    // `parent.threadId` is always the message's own `threadId`.
+    const threadId = "<CAthread-secret@mail.example.org>";
     const result = await t.mutation(
       internal.inbound.onInbound,
       arrival({
+        threadId,
         deliveredTo: ["bcc-only@demo.convex-email.dev"],
         parent: {
           messageId: "parent1",
-          threadId: "<thread-parent@mail.example.org>",
+          threadId,
           tags: { ticket: "secret-tag" },
           senderWasRecipient: false,
         },
@@ -129,7 +132,12 @@ describe("onInbound", () => {
     const all = await rows<Row>("demoInbound");
     expect(all).toHaveLength(1);
     const json = JSON.stringify(all[0]);
-    for (const secret of ["bcc-only", "parent1", "secret-tag"]) {
+    for (const secret of [
+      "bcc-only",
+      "parent1",
+      "secret-tag",
+      "CAthread-secret",
+    ]) {
       expect(json).not.toContain(secret);
     }
   });
