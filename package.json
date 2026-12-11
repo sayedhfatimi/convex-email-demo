@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.4.3",
-    "@sayedhfatimi/convex-email": "^0.1.2",
+    "@sayedhfatimi/convex-email": "^0.1.15",
     "convex": "^1.51.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
