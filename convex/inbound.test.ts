@@ -111,13 +111,12 @@ describe("onInbound", () => {
     });
   });
 
-  test("onInbound fields added since convex-email 0.1.2 are accepted and not stored", async () => {
+  test("the onInbound fields convex-email 0.1.5 added are accepted and not stored", async () => {
     const { t, rows } = setup();
     const result = await t.mutation(
       internal.inbound.onInbound,
       arrival({
         deliveredTo: ["bcc-only@demo.convex-email.dev"],
-        tenantAdopted: true,
         parent: {
           messageId: "parent1",
           threadId: "<thread-parent@mail.example.org>",
